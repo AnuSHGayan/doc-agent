@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "doc-agent"
+version = "0.1.0"
+description = "Agent that answers questions about, and edits, uploaded images and documents."
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  # API
+  "fastapi==0.162.2",
+  "uvicorn[standard]==0.54.0",
+  "pydantic==2.14.3",
+  "pydantic-settings==2.16.2",
+  "python-multipart==0.0.33",
+  "sqlalchemy==2.1.8",
+  "mssql-python==1.17.0",  # Microsoft's SQL Server driver; needs the OS libraries in the Dockerfile
+  # Agent / LLM
+  "langchain==1.4.7",
+  "langgraph==1.2.20",
+  "langgraph-checkpoint==4.3.1",  # base class of storage/checkpoints.py
+  "langchain-core==1.7.6",
+  "langchain-openai==1.7.4",
+  "openai==2.54.0",  # 3.x moved to httpx2; langchain-openai still passes httpx clients
+  "httpx==0.28.1",
+  # Tracing. amp-instrument (WSO2 Agent Manager, Traceloop-based) owns the tracer provider and the
+  # export, and traces LangChain, OpenAI and SQLAlchemy calls; the app adds its own spans on top.
+  "amp-instrumentation==0.4.1",
+  "opentelemetry-api==1.45.2",
+  "opentelemetry-instrumentation-fastapi==0.66b2",
+  # File handling
+  "filetype==1.2.0",
+  "pypdf==7.0.0",
+  "python-docx==1.2.0",
+  "openpyxl==3.1.5",
+  "python-pptx==1.0.2",
+  "pillow==13.0.0",
+  "defusedxml==0.7.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "opentelemetry-sdk==1.45.2",  # in-memory span exporter for the tests
+  "pytest==9.2.0",
+  "pytest-asyncio==1.4.1.post1",
+  "respx==0.23.1",
+  "ruff==0.17.4",
+  "mypy==2.4.1",
+]
+
+[project.scripts]
+# A named entry point: Traceloop (behind amp-instrument) names the service after argv[0].
+doc-agent = "doc_agent.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc_agent"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "S", "SIM", "RUF", "C90", "PL", "PT", "RET", "ARG", "LOG", "G"]
+ignore = [
+  "PLR0913", # FastAPI endpoints legitimately take many injected params
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "PLR0917", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["amp_instrumentation", "amp_instrumentation.*", "filetype", "filetype.*", "pptx", "pptx.*", "openpyxl", "openpyxl.*", "docx", "docx.*", "defusedxml", "defusedxml.*", "respx"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"

@@ -1,0 +1,5 @@
+{
+  "agentApiUrl": "http://localhost:8000",
+  "otelCollectorUrl": "",
+  "traceUiUrl": ""
+}

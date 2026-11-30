@@ -1,0 +1,26 @@
+# Runtime data and secrets
+data/
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Internal design documents
+docs/*.docx

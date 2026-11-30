@@ -1,0 +1,50 @@
+# Local stack: web UI + agent API. The agent stores its data in a SQLite file on the agent-data
+# volume. Traces go to WSO2 Agent Manager when AMP_OTEL_ENDPOINT and AMP_AGENT_API_KEY are set in
+# agent/.env; otherwise the stack runs untraced.
+#
+#   cp agent/.env.example agent/.env   # then fill in the LLM values
+#   docker compose -f deploy/docker-compose.yml up --build -d
+#
+# To run against SQL Server instead, add docker-compose.mssql.yml (see that file).
+#
+# UI: http://localhost:3000   Agent API: http://localhost:8000
+name: doc-agent
+
+services:
+  ui:
+    build:
+      context: ../ui
+    environment:
+      # Browser-facing URLs: the user's browser calls these directly, so they use localhost.
+      AGENT_API_URL: http://localhost:8000
+      # No collector in this stack, so browser tracing and trace links are off.
+      OTEL_COLLECTOR_URL: ""
+      TRACE_UI_URL: ""
+    ports:
+      - "3000:3000"
+    depends_on:
+      - agent
+
+  agent:
+    build:
+      context: ../agent
+      target: runtime
+    env_file: ../agent/.env
+    environment:
+      # The UI container (3000) and the Vite dev server (5173).
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      SERVER_PORT: "8080"
+    volumes:
+      # Holds the SQLite file used when DATABASE_URL is empty (/app/data/agent.db).
+      - agent-data:/app/data
+    ports:
+      # The image listens on 8080 (the AKS convention); the browser keeps using 8000.
+      - "8000:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen('http://localhost:' + os.environ.get('SERVER_PORT', '8080') + '/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  agent-data:
