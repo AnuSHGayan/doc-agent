@@ -58,11 +58,14 @@ The credential in `LLM_API_KEY` is sent as `<LLM_AUTH_HEADER>: <LLM_AUTH_SCHEME>
 
 | Gateway expects | `LLM_AUTH_HEADER` | `LLM_AUTH_SCHEME` |
 |---|---|---|
-| `Authorization: Bearer <key>` (OpenAI) | `Authorization` | `Bearer` |
-| `api-key: <key>` (Azure-style) | `api-key` | *(empty)* |
+| `Authorization: Bearer <key>` (OpenAI) | `Authorization` | *(unset)* or `Bearer` |
+| `API-Key: <key>` (WSO2 Agent Manager LLM proxy) | `API-Key` | *(unset)* |
+| `api-key: <key>` (Azure-style) | `api-key` | *(unset)* |
 | `Authorization: Token <key>` | `Authorization` | `Token` |
 
-With a non-`Authorization` header, no `Authorization` header is sent at all.
+Leave `LLM_AUTH_SCHEME` unset unless the gateway needs a prefix: unset means `Bearer` on
+`Authorization` and the raw key on any other header. With a non-`Authorization` header, no
+`Authorization` header is sent at all.
 
 The endpoint must support Chat Completions with tool calling and image input, and `images.edit`
 returning `b64_json` for AI image edits (e.g. `gpt-image-1`). Other features work without

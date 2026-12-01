@@ -42,6 +42,30 @@ def test_custom_header_moves_key_out_of_sdk(tmp_path: Path) -> None:
     assert auth.strip_authorization is True
 
 
+def test_explicit_bearer_on_authorization_uses_sdk_key(tmp_path: Path) -> None:
+    auth = build_auth(make_settings(tmp_path, llm_auth_scheme="Bearer"))
+
+    assert auth.api_key == "sk-test"
+    assert auth.extra_headers == {}
+    assert auth.strip_authorization is False
+
+
+def test_custom_header_without_scheme_sends_raw_key(tmp_path: Path) -> None:
+    auth = build_auth(make_settings(tmp_path, llm_auth_header="API-Key"))
+
+    assert auth.extra_headers == {"API-Key": "sk-test"}
+    assert auth.strip_authorization is True
+
+
+def test_custom_header_keeps_explicit_scheme(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path, llm_auth_header="X-Gateway-Auth", llm_auth_scheme="Bearer")
+
+    auth = build_auth(settings)
+
+    assert auth.extra_headers == {"X-Gateway-Auth": "Bearer sk-test"}
+    assert auth.strip_authorization is True
+
+
 def test_custom_scheme_on_authorization_header(tmp_path: Path) -> None:
     auth = build_auth(make_settings(tmp_path, llm_auth_scheme="Token"))
 
@@ -71,6 +95,21 @@ def test_chat_model_with_custom_header_sends_no_authorization(tmp_path: Path) ->
     settings = make_settings(tmp_path, llm_auth_header="api-key", llm_auth_scheme="")
 
     build_chat_model(settings).invoke([HumanMessage("hello")])
+
+    sent = route.calls.last.request
+    assert sent.headers["api-key"] == "sk-test"
+    assert "authorization" not in sent.headers
+
+
+@respx.mock
+def test_chat_model_with_am_proxy_header_sends_raw_key(tmp_path: Path) -> None:
+    route = respx.post("https://llm.test/v1/chat/completions").mock(
+        return_value=httpx.Response(200, json=_COMPLETION)
+    )
+
+    settings = make_settings(tmp_path, llm_auth_header="API-Key")
+
+    build_chat_model(settings).invoke([HumanMessage("hi")])
 
     sent = route.calls.last.request
     assert sent.headers["api-key"] == "sk-test"

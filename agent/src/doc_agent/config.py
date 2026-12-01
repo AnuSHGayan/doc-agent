@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     llm_base_url: str
     llm_api_key: SecretStr
     llm_auth_header: str = "Authorization"
-    llm_auth_scheme: str = "Bearer"
+    # Prefix placed before the key. Unset: "Bearer" on Authorization, the raw key on any other
+    # header (e.g. the Agent Manager LLM proxy's API-Key), so no platform has to set it to blank.
+    llm_auth_scheme: str = ""
     llm_chat_model: str
     llm_image_model: str
     # Classic Azure OpenAI endpoints (https://<resource>.openai.azure.com/openai/deployments/

@@ -31,15 +31,17 @@ class AuthConfig:
 def build_auth(settings: Settings) -> AuthConfig:
     """Resolve how the credential is sent.
 
-    - ``Authorization: Bearer <key>``: the SDK sends the key itself.
+    - ``Authorization: Bearer <key>``: the SDK sends the key itself. This is also what an
+      unset scheme means on ``Authorization``.
     - ``Authorization: <scheme> <key>``: our header overrides the SDK's.
-    - Any other header: the key goes in that header and the SDK's ``Authorization`` is removed.
+    - Any other header: the key goes in that header, raw unless a scheme is set, and the SDK's
+      ``Authorization`` is removed.
     """
     key = settings.llm_api_key.get_secret_value()
     header = settings.llm_auth_header
     scheme = settings.llm_auth_scheme.strip()
     is_authorization = header.lower() == _AUTHORIZATION
-    if is_authorization and scheme.lower() == _BEARER:
+    if is_authorization and scheme.lower() in ("", _BEARER):
         return AuthConfig(api_key=key, extra_headers={}, strip_authorization=False)
     value = f"{scheme} {key}" if scheme else key
     return AuthConfig(
